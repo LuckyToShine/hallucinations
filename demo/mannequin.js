@@ -98,6 +98,7 @@
 
     const state = { t: -1, pos: new THREE.Vector3(), heading: 0, anchors: {} };
     [["crown", neck, 0, 0.92, 0.02], ["head", neck, 0, 0.52, 0.05], ["heart", spine, 0.08, 0.92, 0.3], ["handL", J.handL, 0, -0.1, 0], ["handR", J.handR, 0, -0.1, 0], ["wristL", J.handL, 0, 0.1, 0], ["wristR", J.handR, 0, 0.1, 0],
+      ["elbowL", J.elbowL, 0, 0, 0], ["elbowR", J.elbowR, 0, 0, 0], ["kneeL", J.kneeL, 0, 0, 0], ["kneeR", J.kneeR, 0, 0, 0],
       ["footL", J.footL, 0, -0.1, 0.12], ["footR", J.footR, 0, -0.1, 0.12]].forEach(([n, parent, x, y, z]) => { A[n] = new THREE.Object3D(); A[n].position.set(x, y, z); parent.add(A[n]); state.anchors[n] = new THREE.Vector3(); });
 
     const e = new THREE.Euler();

@@ -1,6 +1,6 @@
 # Hallucinations
 
-Visual effects in Three.js for videos made with HyperFrames, which renders HTML to video: poster cutouts, HUD cut-ins, animated album covers, blueprint echoes, god rays, halftone type and a flame dissolve. They are plain scripts without a build step. Every frame is computed from the time alone, so a preview and a render show the same picture. The figure in the demo, its covers and its lettering are drawn by code, and the repository contains no models, pictures, fonts or sound.
+Visual effects in Three.js for videos made with HyperFrames, which renders HTML to video: poster cutouts, HUD cut-ins, a transformation staged as a system crash, animated album covers, blueprint echoes, god rays, halftone type and a flame dissolve. They are plain scripts without a build step. Every frame is computed from the time alone, so a preview and a render show the same picture. The figure in the demo, its covers and its lettering are drawn by code, and the repository contains no models, pictures, fonts or sound.
 
 ## Quick start
 
@@ -14,7 +14,7 @@ npm run preview       # opens the demo in the HyperFrames studio
 npm run render:demo   # writes renders/demo-540.mp4
 ```
 
-The demo is 540 x 540 at 60 frames per second and lasts 20 seconds. For a sharp 1080 x 1080 version, which redraws every frame at that size:
+The demo is 540 x 540 at 60 frames per second and lasts 25.5 seconds. For a sharp 1080 x 1080 version, which redraws every frame at that size:
 
 ```sh
 npm run render:demo -- --resolution square --output ../renders/demo-1080.mp4
@@ -30,6 +30,7 @@ Each file in `src/effects/` starts with a comment that lists all options and sho
 | --- | --- | --- | --- | --- |
 | Swiss vector | `swiss-vector.js` | `createSwissVector` | The subject as a cutout in three flat inks on poster plates, and a tear that rips one picture into the next | `plate`, `hits`, `cuts`, `view`, `variant` |
 | HUD cut-in | `hud-cutin.js` | `createHudCutin` | A targeting display that cuts to details of the subject, a pixel sweep that changes its outfit, two giant letters | `hud`, `targets`, `sweep`, `letters` |
+| Nova panic | `nova-panic.js` | `createNovaPanic` | Signal red and star blue: a corridor of giant words, a nova, starry limbs with rings of text, hollow squares, closing hexagons and a figure that cracks open | `nova`, `targets`, `ignite`, `from`, `turn` |
 | Cover stage | `cover-stage.js` | `createCoverStage` | A music player whose album cover is a 3D scene the subject can step out of | `cover`, `track`, `accent`, `breakout`, `view` |
 | Blueprint stage | `blueprint-stage.js` | `createBlueprintStage` | Echoes of past poses on paper or cobalt that snap to a glowing blueprint, before engraved backdrops | `ground`, `snapAt`, `backdrop`, `echo`, `fan`, `rings` |
 | Pixel stretch | `blueprint-stage.js` | `createPixelStretch` | Hard bars pulled out of the picture over the last two frames before a cut | `bridge` |
@@ -132,7 +133,7 @@ if (fx.applyCamera) fx.applyCamera(ctx, state, camera);
 if (fx.look) lights.update(camera, state, fx.look(ctx)); // lights = H.createLightRig({ THREE, scene })
 ```
 
-The cover stage sets its labels in Inter, a font HyperFrames supplies, so wait for `cover.ready` before the first frame. If your setup is asynchronous, register it as `window.__hf.buildReady.anyName = promise` and HyperFrames will wait for it. The end of `demo.js` shows both.
+The cover stage and nova panic set type in Inter, a font HyperFrames supplies. Name it in your CSS, as `demo/index.html` does, and wait for `cover.ready` and `nova.ready` before the first frame. If your setup is asynchronous, register it as `window.__hf.buildReady.anyName = promise` and HyperFrames will wait for it. The end of `demo.js` shows both.
 
 ## The subject
 
@@ -154,6 +155,7 @@ const state = {
 - It faces +z, stands on y = 0 and is about 5.6 units tall. Put a model of another size in a scaled group.
 - `pose(t)` must give the same result for the same `t`, in any order. Echo effects call it several times per frame.
 - It may return the same state object every time.
+- The anchors `kneeL`, `kneeR`, `elbowL` and `elbowR` are optional. Nova panic uses them to line up its text rings with a limb.
 - Set `material.userData.blank = true` on a surface that should stay free of drawn lines, such as a visor, and `material.userData.lineArt = false` on glows and sparks.
 
 [`demo/mannequin.js`](demo/mannequin.js) is a full example with poses and two outfits.
@@ -185,7 +187,7 @@ Places are `[left, right, top, bottom]` in a 1080 x 1080 frame with y pointing d
 | `giant` | Rectangle for `createInvertedWords` |
 | `rows` | Rectangles on the wall behind the subject, for `createSilhouetteRays` |
 
-Pass a `type` object to an effect and it prints the words of the moment in the right layer. Without one it draws no words, except for `createSilhouetteRays`, which builds them into the scene.
+Pass a `type` object to an effect and it prints the words of the moment in the right layer. Without one it draws no words, except for `createSilhouetteRays` and `createNovaPanic`, which build them into the scene.
 
 ## Your own letters
 

@@ -3,7 +3,7 @@
 // what time it is, and renderAt() draws that moment from scratch.
 (function () {
   const H = window.Hallucinations;
-  const DURATION = 20;
+  const DURATION = 25.5;
 
   // ================================================================ the score
   // fx: which effect draws the shot. The other fields belong to that effect; see the comment on top of its file.
@@ -36,19 +36,25 @@
     { id: "ledges", start: 12.25, fx: "stage", ground: "paper", snapAt: 12.5, backdrop: "ledges", rings: { at: 12.5, upright: true }, bridge: true, move: { az: [60, 50], h: 3.4, y: 2.8, x: 0.3 }, words: [{ text: "PRINT", fit: [40, 520, 60, 260] }] },
     { id: "hands", start: 13, fx: "stage", ground: "blueprint", backdrop: "hands", sparkAt: 13.25, move: { az: [30, 24], h: 3.4, y: 3, x: 0.52 }, words: [{ text: "SPARK", fit: [40, 600, 800, 1000] }] },
 
+    // The spark hits: falling through a crash, out of the first outfit and into the second. Every word here is part of its scene.
+    { id: "corridor", start: 13.75, fx: "nova", nova: "corridor", words: [{ text: "DO NOT LOOK|AT THE LIGHT" }] },
+    { id: "fault", start: 14.75, fx: "nova", nova: "fault", words: [{ text: "FAULT" }] },
+    { id: "limbs", start: 15.25, fx: "nova", nova: "limbs", targets: [{ anchor: "footL", note: "COUNT|THE|SPARKS" }, { anchor: "handL", label: "SPARK", sub: "CHARGED" }], words: [{ text: "holdstill", in: 16.25 }] },
+    { id: "breach", start: 17.25, fx: "nova", nova: "breach", words: [{ text: "AGAIN...?", in: 18, out: 18.125 }] },
+
     // The words become the light, then the light goes out: half a second without a word before the giant ones land.
-    { id: "noir", start: 13.75, fx: "rays", rays: "noir", cut: "flash", move: { az: [16, 6], h: 3.2, y: 2.9 }, words: [{ text: "RAYS", rows: [wall("RA", -0.97, -0.3, -0.1, 0.95), wall("YS", 0.3, 0.97, -0.1, 0.95)] }] },
-    { id: "white", start: 14.5, fx: "rays", rays: "white", move: { az: [-6, -16], h: 3.5, y: 4.1 }, words: [{ text: "LIGHT", rows: [wall("LIGHT", -0.86, 0.86, 0.46, 0.95)] }] },
-    { id: "chalk", start: 15, fx: "rays", look: "chalk", shatterAt: 15.5, chalk: { distance: 2.5, radius: 430, depth: 0.5 }, words: [{ text: "CHALK" }] },
-    { id: "climax", start: 16, fx: "rays", rays: "climax", flareAt: [16, 17], move: { az: [10, 0], h: [3.9, 3.5], y: [3, 3.5] },
+    { id: "noir", start: 19.25, fx: "rays", rays: "noir", cut: "flash", move: { az: [16, 6], h: 3.2, y: 2.9 }, words: [{ text: "RAYS", rows: [wall("RA", -0.97, -0.3, -0.1, 0.95), wall("YS", 0.3, 0.97, -0.1, 0.95)] }] },
+    { id: "white", start: 20, fx: "rays", rays: "white", move: { az: [-6, -16], h: 3.5, y: 4.1 }, words: [{ text: "LIGHT", rows: [wall("LIGHT", -0.86, 0.86, 0.46, 0.95)] }] },
+    { id: "chalk", start: 20.5, fx: "rays", look: "chalk", shatterAt: 21, chalk: { distance: 2.5, radius: 430, depth: 0.5 }, words: [{ text: "CHALK" }] },
+    { id: "climax", start: 21.5, fx: "rays", rays: "climax", flareAt: [21.5, 22.5], move: { az: [10, 0], h: [3.9, 3.5], y: [3, 3.5] },
       words: [
-        { text: "RISE", out: 16.5, rows: [wall("RISE", -0.95, 0.95, -0.1, 0.95)] },
-        { text: "HALFTONE", in: 17, look: "topline", fit: [48, 1032, 56, 220] },
-        { text: "IN", in: 17.25, out: 18, giant: [48, 1032, 256, 600] }, { text: "VERT", in: 17.5, out: 18, giant: [48, 1032, 624, 976] },
-        { text: "BURN", in: 18, giant: [48, 1032, 256, 976] },
+        { text: "RISE", out: 22, rows: [wall("RISE", -0.95, 0.95, -0.1, 0.95)] },
+        { text: "HALFTONE", in: 22.5, look: "topline", fit: [48, 1032, 56, 220] },
+        { text: "IN", in: 22.75, out: 23.5, giant: [48, 1032, 256, 600] }, { text: "VERT", in: 23, out: 23.5, giant: [48, 1032, 624, 976] },
+        { text: "BURN", in: 23.5, giant: [48, 1032, 256, 976] },
       ],
       burn: { from: 138, frames: 27, word: "BURN", rect: [48, 1032, 256, 976] } },
-    { id: "end", start: 18.75, fx: "card", words: [{ text: "HALLUCINATIONS", look: "card", optical: 1, size: 6, tall: 1.5, fit: [0, 1080, 0, 1080], in: 19, out: 19.9, box: 2, rundown: 9 }] },
+    { id: "end", start: 24.25, fx: "card", words: [{ text: "HALLUCINATIONS", look: "card", optical: 1, size: 6, tall: 1.5, fit: [0, 1080, 0, 1080], in: 24.5, out: 25.4, box: 2, rundown: 9 }] },
   ];
   const LIGHT = { key: [0.8, 6.5, 0.7], fill: 0.2, rim: 0.7 }; // the shell of the mannequin is nearly white
 
@@ -58,7 +64,8 @@
     [4.5, "proud", 0], [6, "command", 0.3], [7, "wide", 0.2],
     [7.5, "raise", 0], [8, "bow", 0], [8.5, "command", 0], [9, "arch", 0], [9.5, "strike", 0],
     [10, "windup", 0], [10.5, "strike", 0.25], [11.25, "stand", 0], [11.35, "wide", 0.6], [12.25, "windup", 0], [12.4, "kick", 0.12], [13, "proud", 0], [13.15, "raise", 0.25],
-    [13.75, "proud", 0], [14.5, "wide", 0], [15, "stomp", 0], [15.01, "lift", 0.3], [15.38, "stomp", 0.12], [16, "arch", 0], [16.4, "wide", 0.7], [18, "bow", 0.7],
+    [13.75, "arch", 0], [15.25, "proud", 0], [16.25, "wide", 0], [17.25, "raise", 0], [18.25, "proud", 0.4],
+    [19.25, "proud", 0], [20, "wide", 0], [20.5, "stomp", 0], [20.51, "lift", 0.3], [20.88, "stomp", 0.12], [21.5, "arch", 0], [21.9, "wide", 0.7], [23.5, "bow", 0.7],
   ];
 
   // ================================================================ the picture
@@ -88,13 +95,14 @@
       hud: make("createHudCutin"),
       cover: make("createCoverStage", { track: { artist: "Drawn by code" } }),
       stage: make("createBlueprintStage", { lines }),
+      nova: make("createNovaPanic"),
       rays: make("createSilhouetteRays", { lines, shots: ["noir", "white", "climax"] }),
       card: { render(ctx, state, cam, target) { passes.copy(black, target); type.draw(ctx, target); } },
     };
     const black = passes.canvas(1, 1, () => {});
     const giant = H.createInvertedWords({ THREE, renderer, size, passes }), mark = H.createWatermark({ THREE, renderer, size, passes, text: "hallucinations" });
     const stretch = make("createPixelStretch"), fire = make("createFlameDissolve");
-    await FX.cover.ready; // its fonts
+    await Promise.all([FX.cover.ready, FX.nova.ready]); // their fonts
 
     let drawn = -1;
     renderAt = (time) => {
