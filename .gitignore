@@ -1,0 +1,19 @@
+node_modules/
+graphify-out/
+renders/
+*.mp4
+.DS_Store
+
+# HyperFrames working files
+.hyperframes/
+.thumbnails/
+.waveform-cache/
+snapshots/
+
+# Copied in by scripts/setup-demo.mjs on npm install
+demo/lib/
+demo/vendor/
+
+# Temporary frames
+frames/
+tmp/

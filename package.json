@@ -1,0 +1,22 @@
+{
+  "name": "hallucinations",
+  "version": "0.1.0",
+  "description": "Deterministic Three.js visual effects for HyperFrames videos",
+  "license": "MIT",
+  "author": "Erick / LuckyToShine",
+  "repository": { "type": "git", "url": "git+https://github.com/LuckyToShine/hallucinations.git" },
+  "keywords": ["hyperframes", "threejs", "motion-graphics", "halftone", "shader", "deterministic"],
+  "files": ["src", "LICENSE", "README.md"],
+  "scripts": {
+    "setup": "node scripts/setup-demo.mjs",
+    "prepare": "node scripts/setup-demo.mjs",
+    "audit": "node scripts/audit.mjs",
+    "check": "npm run setup && npm run audit && cd demo && npx --yes hyperframes@0.10.68 check --json",
+    "preview": "npm run setup && cd demo && npx --yes hyperframes@0.10.68 preview",
+    "render:demo": "npm run setup && cd demo && npx --yes hyperframes@0.10.68 render --fps 60 --output ../renders/demo-540.mp4"
+  },
+  "devDependencies": {
+    "gsap": "3.15.0",
+    "three": "0.128.0"
+  }
+}

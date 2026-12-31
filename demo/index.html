@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=540, height=540" />
+    <title>Hallucinations demo</title>
+    <link rel="icon" href="data:," />
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 540px; height: 540px; overflow: hidden; background: #000; }
+      #root { position: relative; width: 540px; height: 540px; overflow: hidden; background: #000; font-family: "Inter", sans-serif; }
+      #stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    </style>
+  </head>
+  <body>
+    <!-- Two scripts folders are copied in by `npm run setup`: lib/ is this repository's src/, vendor/ is three.js r128 and GSAP. -->
+    <div id="root" data-composition-id="main" data-start="0" data-duration="20" data-width="540" data-height="540" data-fps="60">
+      <canvas id="stage" width="540" height="540"></canvas>
+    </div>
+    <script src="./vendor/three.min.js"></script>
+    <script src="./vendor/gsap.min.js"></script>
+    <script src="./lib/core/clock.js"></script>
+    <script src="./lib/core/pixel-type.js"></script>
+    <script src="./lib/core/camera-fx.js"></script>
+    <script src="./lib/core/line-art.js"></script>
+    <script src="./lib/effects/swiss-vector.js"></script>
+    <script src="./lib/effects/hud-cutin.js"></script>
+    <script src="./lib/effects/cover-stage.js"></script>
+    <script src="./lib/effects/blueprint-stage.js"></script>
+    <script src="./lib/effects/silhouette-rays.js"></script>
+    <script src="./lib/effects/halftone-type.js"></script>
+    <script src="./lib/effects/flame-dissolve.js"></script>
+    <script src="./mannequin.js"></script>
+    <script src="./demo.js"></script>
+  </body>
+</html>
