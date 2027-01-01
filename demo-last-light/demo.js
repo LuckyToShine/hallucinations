@@ -16,8 +16,8 @@
     { id: "toe", start: 6, sun: 0.4, cam: { from: [1.5, 1.25, 2.9], to: [1.1, 1.5, 2.6], at: [0.15, 0.5, 0.5], atTo: [0.2, 1.05, 0.3], fov: 36, roll: [7, 2], ease: "in" } },
     { id: "face", start: 6.5, sun: 0.4, cam: { from: [0.9, 4.9, 2.5], to: [0.55, 5.24, 1.5], at: [0.3, 4.95, 0], atTo: [0.28, 5.24, 0], fov: 36, roll: [-7, -2], ease: "in", shake: 2 } },
     { id: "break", start: 7, sun: 0.1, cam: { from: [-2.6, 2.8, 10.6], to: [-2.2, 5.6, 14.6], at: [0.3, 2.7, 0.8], atTo: [0.3, 2.15, 1.9], fov: [42, 40], roll: [4, 0] } },
-    { id: "free", start: 8, words: [{ text: "LET|GO", in: 8.5, out: 9.95, ...beside(4.4, 3.8, 2.3) }], cam: { up: "floor", from: [0, 13.6, 3.3], to: [0, 11.8, 3.8], at: [0, 0, 3.6], atTo: [0, 0, 4.0], fov: 38, roll: [8, -5], ease: "even" } },
-    { id: "rise", start: 10, sun: 0.2, cam: { from: [2.6, 9.8, 15.0], to: [1.8, 1.4, 9.5], at: [0.1, 0, 4.9], atTo: [-0.1, 2.95, 0], fov: [38, 38], ease: "both" } },
+    { id: "free", start: 8, thin: 0.85, words: [{ text: "LET|GO", in: 8.5, out: 9.95, ...beside(4.4, 3.8, 2.3) }], cam: { up: "floor", from: [0, 13.6, 3.3], to: [0, 11.8, 3.8], at: [0, 0, 3.6], atTo: [0, 0, 4.0], fov: 38, roll: [8, -5], ease: "even" } },
+    { id: "rise", start: 10, sun: 0.2, cam: { from: [6.0, 10.4, -3.5], via: [11, 7.5, 6.0], to: [2.4, 2.4, 10.8], at: [0, 1.0, 2.9], atVia: [0, 3.9, 2.3], atTo: [-0.1, 2.97, 0], fov: [38, 37], ease: "both" } },
     { id: "real", start: 12, sun: 0.3, haze: 0, cam: { from: [0.8, 4.3, 4.6], to: [0.35, 4.7, 3.9], at: [-0.05, 4.45, 0], atTo: [-0.2, 4.68, 0], fov: 32 } },
     { id: "last", start: 13, sun: 0.5, haze: 0.5, words: [{ text: "LAST|LIGHT", in: 13, out: 15.5, at: [[-3.25, 4.2], [3.45, 4.2]], size: 1.55, turn: 0 }], cam: { from: [0.1, 5.7, 15.8], to: [0.1, 6.1, 17.0], at: [0.1, 2.3, 1.7], atTo: [0.1, 2.3, 1.8], fov: 33 } },
   ];

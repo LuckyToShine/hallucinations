@@ -1,7 +1,7 @@
 // Hallucinations: last-light.
 // The subject is a statue of leaded glass, and a lamp behind it throws its colours across a black floor. The statue never moves.
 // Its light does: it goes on with the dance the glass was frozen in. Then the glass breaks, the light keeps dancing alone, climbs
-// back up its own rays, feet first, and is the real subject. The floor is lit now, and where the light lay there is a shadow.
+// back up, feet first, turning to the lens, and is the real subject. The floor is lit now, and where the light lay is a shadow.
 //
 //   const light = H.createLastLight({ THREE, renderer, width: 1920, height: 1080, subject, freeze: 2.56, breakAt: 7 });
 //   const ctx = score.at(t);
@@ -21,17 +21,21 @@
 //   freeze      second of the subject's own time the glass is made of. The light stands still until then, too
 //   breakAt     film second the glass breaks. crackFrom: second the first hairline leaves the feet, by default 1 s earlier
 //   slow        [seconds of full speed, rate, second it picks up again]: the time of the shards after the break, [0.07, 0.2, 1.1]
-//   riseAt      [from, to] film seconds in which the light climbs back. realAt: the moment it is flesh and the floor is lit
+//   riseAt      [from, to] film seconds in which the light climbs back. realAt: the moment it is flesh and the floor is lit.
+//               Until realAt the light is a mirror image of the subject, as on the floor: cut there, and keep the pose even for it.
+//               It turns past +x on its way to the front, so a lens that goes round from behind +x sees the face all the time
 //   lamp        (t) -> [azimuth, elevation] of the lamp in degrees, azimuth 0 straight behind the statue, by default [-6, 38]
 //   toward      [x, y, z], a point some of the pieces are thrown at, such as the lens of the shot after the break
 //   glass       { tone: "#rrggbb" }, any subset of GLASS below
 //   seed        number for panes, shards and dust
 // ctx.shot
 //   cam         { from, to, at, atTo, fov, roll, up, ease, shake }: from -> to is the path of the lens, at -> atTo what it looks at;
+//               via and atVia, optional, bend those two paths towards a point, for a lens that goes round something;
 //               fov and roll are a number or [start, end]; up "floor" looks straight down with the lamp at the bottom of the frame
 //   lit         [from, to] frames in which the panes light up one after another, for an opening. Default: always lit
 //   words       printed on the floor as light, in panes: { text: "LEFT|RIGHT", in, out, size, at: [[x, z], [x, z]], turn }
 //               size: metres a letter is high. turn 0 reads from in front of the statue, 180 from behind it
+//   thin        0..1: how far pieces in the air fade where they would hide the dancing light from the lens, 0
 //   haze        strength of the coloured shafts between the glass and the floor, 1
 (function (root) {
   const H = (root.Hallucinations = root.Hallucinations || {});
@@ -171,12 +175,28 @@
     attribute vec3 nrm, bind, tone; attribute vec4 info; // lead, crack, part, grain
     uniform mat4 vp; uniform float mirror; varying vec3 W, N, B, C; varying vec4 I;
     #ifdef FLAT
-      uniform vec3 lamp; uniform vec2 rise; varying float up;
-      vec3 move(vec3 p){ vec3 f = p - lamp * (p.y / lamp.y); up = smoothstep(0., 1., rise.x * (1. + rise.y) - rise.y * clamp(p.y / 5.9, 0., 1.)); return mix(f + vec3(0., .05 + .05 * clamp(dot(p.xz, -normalize(lamp.xz)), -.8, .8), 0.), p, up); }
+      // The light gets up. On the floor it is the picture the lamp throws: as flat as paint, face up and a mirror image. It is not
+      // blown up along the rays, which would fold the head away: it curls up from the feet like a strip, at its full length, gets its
+      // depth back, and turns half round its own axis, so that the face that looked at the sky comes past the lens to the front.
+      // flip -1 keeps it the mirror image all the way, because that is what the picture on the floor is.
+      uniform vec3 lamp; uniform vec3 rise; uniform vec2 pivot; uniform float flip; varying float up; varying vec3 N0;
+      float raised(float h){ return smoothstep(0., 1., rise.x * (1. + rise.y) - rise.y * clamp(h / 5.9, 0., 1.)); }
+      vec3 move(vec3 p){
+        if (rise.x >= 1. && flip > 0.) { up = 1.; return p; } // she stands there
+        vec3 along = vec3(-lamp.x / lamp.y, 0., -lamp.z / lamp.y), c = vec3(0.); float dh = p.y / 14.;
+        for (int i = 0; i < 14; i++) { float a = raised((float(i) + .5) * dh) * 1.5707963; c += (along * cos(a) + vec3(0., sin(a), 0.)) * dh; }
+        up = raised(p.y); float a = up * 1.5707963, turn = 3.1415927 * (1. - smoothstep(0., 1., rise.z * 1.25 - .25 * clamp(p.y / 5.9, 0., 1.))), cs = cos(turn), sn = sin(turn), deep = mix(.05, 1., smoothstep(0., .4, up));
+        vec3 out1 = vec3(0., -cos(a), sin(a)), axis = normalize(along * cos(a) + vec3(0., sin(a), 0.)); vec2 o = p.xz - pivot; o.x *= flip; vec2 q = vec2(o.x * cs + o.y * sn, o.y * cs - o.x * sn), m = vec2(nrm.x * flip, nrm.z); m = vec2(m.x * cs + m.y * sn, m.y * cs - m.x * sn);
+        N = vec3(m.x, 0., 0.) + out1 * m.y + axis * nrm.y;
+        vec3 w = vec3(pivot.x, 0., pivot.y) + c + vec3(q.x, 0., 0.) + out1 * q.y * deep + axis * o.y * cos(a); w.y = max(w.y + .09 * (1. - up), .012); return w; }
     #else
       vec3 move(vec3 p){ return p; }
     #endif
-    void main(){ W = move(position); N = nrm; B = bind; C = tone; I = info; vec3 q = W; q.y *= mirror; gl_Position = vp * vec4(q, 1.);
+    void main(){ N = nrm; W = move(position);
+      #ifdef FLAT
+        N0 = nrm;
+      #endif
+      B = bind; C = tone; I = info; vec3 q = W; q.y *= mirror; gl_Position = vp * vec4(q, 1.);
       #ifdef FAR
         gl_Position.z = -gl_Position.z; // seen from the lamp, but the far side of the body wins: the front is what it paints on the floor
       #endif
@@ -195,7 +215,7 @@
     }`;
 
   const GLASS_FS = MESH_IN + `
-    uniform float lit, crackY, glow, hot, leadW, shardK, clear; uniform vec3 spot;
+    uniform float lit, crackY, glow, hot, leadW, shardK, clear, thin; uniform vec3 spot; uniform mat4 castVp; uniform sampler2D m2;
     void main(){
       vec3 v = normalize(W - eye), l = normalize(lamp), n = normalize(N); float face0 = dot(n, v); if (face0 > 0.) n = -n; // n looks at the lens
       float lead = I.x, streak = vn3(B * vec3(9., 3.2, 9.) + I.w * 31.), fine = vn3(B * vec3(34., 12., 34.) + I.w * 7.), seedy = smoothstep(.83, .9, vn3(B * 58. + I.w * 3.));
@@ -223,7 +243,11 @@
       col += (vec3(1., .93, .8) * (.5 + 4.5 * exp(-max(front2, 0.) * 5.)) + C * .8) * line * (1. - shardK) + C * exp(-max(I.y, 0.) * 60.) * exp(-abs(front2) * 5.) * 1.4 * (1. - shardK);
       // a broken edge is bright
       float edge = 1. - smoothstep(.0, .007, min(I.y, I.x)); col += mix(C, vec3(1.), .55) * edge * shardK * (.16 + 1.6 * pow(max(dot(r, l), 0.), 3.)); col += C * hot * (1. + 2. * streak);
-      float pale = I.z < .5 ? smoothstep(4.84, 4.9, B.y) : 0.; gl_FragColor = vec4(col, mix(mix(.58 - .3 * fr - .42 * pale, .74 - .2 * fr, shardK), 0., leads) * clear);
+      float pale = I.z < .5 ? smoothstep(4.84, 4.9, B.y) : 0.; float dim = mix(mix(.58 - .3 * fr - .42 * pale, .74 - .2 * fr, shardK), 0., leads) * clear;
+      if (thin > 0. && W.y > .1) { // a piece in the air that hides the light on the floor behind it lets the light through
+        vec3 g = eye + (W - eye) * (eye.y / max(eye.y - W.y, .01)); vec4 q = castVp * vec4(g.x, 0., g.z, 1.); vec2 u = q.xy / q.w * .5 + .5; float k = step(W.y, eye.y - .01) * step(abs(u.x - .5), .5) * step(abs(u.y - .5), .5);
+        k *= thin * smoothstep(.1, .5, W.y) * smoothstep(.06, .4, texture2D(m2, u).a); col *= 1. - k; dim = mix(dim, 1., k); }
+      gl_FragColor = vec4(col, dim);
     }`;
 
   // The picture the lamp throws: flat colour, lead, and the lines of the face.
@@ -238,13 +262,13 @@
 
   // The subject as light, and as flesh. real 0..1 climbs from the feet to the head.
   const BODY_FS = MESH_IN + `
-    varying float up; uniform float real, show, leadW, stain, bounce, keyK; uniform vec3 dirv, key;
+    varying float up; varying vec3 N0; uniform float real, show, leadW, stain, bounce, keyK; uniform vec3 dirv, key;
     float G(float x, float k){ return exp(-x * x * k); }
     void main(){
       vec3 v = normalize(W - eye), n = normalize(N), l = normalize(lamp); if (I.z > 3.5 && dot(n, v) > 0.) n = -n; float nv = max(dot(n, -v), 0.);
 
       // ---- light
-      float streak = vn3(B * vec3(9., 3.2, 9.) + I.w * 31. + vec3(0., -time * .8, 0.)), flatRim = 1. - smoothstep(.16, .3, abs(dot(n, dirv))); vec4 p = face(B);
+      float streak = vn3(B * vec3(9., 3.2, 9.) + I.w * 31. + vec3(0., -time * .8, 0.)), flatRim = 1. - smoothstep(.16, .3, abs(dot(normalize(N0), dirv))); vec4 p = face(B);
       float lead = max(1. - smoothstep(leadW * .9, leadW * 1.3, I.x), flatRim * (1. - up) * step(I.z, 5.5)); lead = max(lead, I.z < .5 ? max(max(p.x, p.y), p.w) : 0.);
       vec3 glow = mix(C, C * C * 1.2, .4 * streak) * (.85 + .6 * streak) * (1. - lead * mix(1., .72, up)); float edge = pow(1. - nv, 2.2) * up; glow = glow * mix(1., .62 + .5 * nv, up) + mix(C, vec3(1., .9, .75), .45) * edge * 1.5 + C * smoothstep(.0, .5, up) * smoothstep(1., .5, up) * .6 * (.6 + .6 * nv); glow *= .8 + .12 * sin(time * 9. + W.y * 2.5) * smoothstep(0., .5, up);
       // ---- flesh, hair and cloth
@@ -403,10 +427,10 @@
     const V3 = () => new THREE.Vector3(), M4 = () => new THREE.Matrix4(), vp = M4(), cast = M4(), mirrorVp = vp, solid = X.solid(), depth = { depthTest: true, depthWrite: true, side: THREE.DoubleSide }, deriv = { extensions: { derivatives: true } };
     const add = { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor }, veil = { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
     const eye = V3(), L = V3(), right = V3(), upv = V3(), fwd = V3(), dirv = V3(), key = V3(), at = V3(), lc = new THREE.PerspectiveCamera(10, 1, 20, 90), shared = { eye, lamp: L, time: 0 };
-    const gU = { ...shared, vp, mirror: 1, lit: 1, crackY: -9, glow: 1, hot: 0, leadW: 0.016, shardK: 0, clear: 1, spot: V3() };
+    const gU = { ...shared, vp, mirror: 1, lit: 1, crackY: -9, glow: 1, hot: 0, leadW: 0.016, shardK: 0, clear: 1, thin: 0, castVp: cast, m2: maps[2].texture, spot: V3() };
     const glassBack = X.material(GLASS_FS, gU, { vertexShader: MESH_VS, ...solid, ...depth, side: THREE.BackSide, ...deriv }), glassFront = X.material(GLASS_FS, gU, { vertexShader: MESH_VS, ...veil, ...depth, side: THREE.FrontSide, ...deriv }), glassAll = X.material(GLASS_FS, gU, { vertexShader: MESH_VS, ...veil, ...depth, ...deriv });
     const castMat = X.material(CAST_FS, { ...shared, vp: cast, mirror: 1, gain: 1, leadW: 0.02, flesh: 0, dirv }, { vertexShader: MESH_VS, ...solid, ...depth, defines: { FAR: 1 } }), chipMat = X.material(CHIP_FS, { vp: cast, mirror: 1, gain: 1 }, { vertexShader: MESH_VS, ...add, side: THREE.DoubleSide });
-    const bodyMat = X.material(BODY_FS, { ...shared, vp, mirror: 1, rise: [0, 0.8], real: 0, show: 1, leadW: 0.018, stain: 0, bounce: 0, keyK: 1, dirv, key }, { vertexShader: MESH_VS, ...veil, ...depth, defines: { FLAT: 1 } });
+    const bodyMat = X.material(BODY_FS, { ...shared, vp, mirror: 1, rise: [0, 0.35, 0], pivot: [0, 0], flip: 1, real: 0, show: 1, leadW: 0.018, stain: 0, bounce: 0, keyK: 1, dirv, key }, { vertexShader: MESH_VS, ...veil, ...depth, defines: { FLAT: 1 } });
     const room = X.material(ROOM_FS, { ...shared, right, upv, fwd, tan2: [1, 1], castVp: cast, m0: maps[0].texture, m1: maps[1].texture, m2: maps[2].texture, m3: maps[3].texture, mirrorT: mirrorRT.texture, word: null, chips: chips.texture, wordAt: null, wordUv: null, wordK: [1, 0, 0], level: 1, flood: 0, wordL: 0, chipL: 0, sunK: 1, wet: 1 }, solid);
     const spots = [new THREE.Vector4(99, 99, 1, 1), new THREE.Vector4(99, 99, 1, 1)], uvs = [new THREE.Vector4(), new THREE.Vector4()]; X.set(room, { wordAt: spots, wordUv: uvs });
     const hazeMat = X.material(HAZE_FS, { ...shared, right, upv, fwd, tan2: [1, 1], castVp: cast, m2: maps[2].texture, flood: 0 }, solid), dustMat = X.material(DUST_FS, { vp, castVp: cast, m2: maps[2].texture, time: 0, burst: -1, scale: 1000, motes: 1, real: 0, flood: 0, eye, mid: [0, 0] }, { vertexShader: DUST_VS, ...add, depthTest: true });
@@ -430,7 +454,8 @@
     const shockAt = (t) => (t >= breakAt ? Math.exp(-(t - breakAt) * 5.5) : 0);
     function applyCamera(ctx, camera) {
       const c = ctx.shot.cam || {}, e = (EASE[c.ease || "out"])(ctx.u), from = c.from || [0, 3, 12], to = c.to || from, a = c.at || [0, 2.8, 0], b = c.atTo || a;
-      camera.position.set(lerp(from[0], to[0], e), lerp(from[1], to[1], e), lerp(from[2], to[2], e)); at.set(lerp(a[0], b[0], e), lerp(a[1], b[1], e), lerp(a[2], b[2], e));
+      const way = (p, q, by) => [0, 1, 2].map((k) => (by ? lerp(lerp(p[k], by[k], e), lerp(by[k], q[k], e), e) : lerp(p[k], q[k], e)));
+      camera.position.set(...way(from, to, c.via)); at.set(...way(a, b, c.atVia));
       camera.up.set(0, 1, 0); if (c.up === "floor") camera.up.set(0, 0, 1); camera.lookAt(at);
       const kick = shockAt(ctx.t) * 0.1 + (c.shake || 0) * 0.01, t = ctx.t; camera.translateX(kick * Math.sin(t * 91)); camera.translateY(kick * Math.sin(t * 77 + 1.7));
       camera.rotateZ((pick(c.roll, e, 0) + kick * 6 * Math.sin(t * 61)) * DEG); Object.assign(camera, { fov: pick(c.fov, e, 32), aspect, near: 0.5, far: 70 }); camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
@@ -438,7 +463,7 @@
 
     // ================================================================ one frame
     const shardTime = (t) => { const s = t - breakAt; if (s < 0) return -1; const [a, r, b] = slow; if (s < a) return s; if (s < b) return a + (s - a) * r; const q = s - b, pick2 = Math.min(q, 0.5); return a + (b - a) * r + pick2 * r + ((1 - r) * pick2 * pick2) / (2 * 0.5) + Math.max(0, q - 0.5); };
-    let shownAt = NaN, bakedAt = NaN;
+    let shownAt = NaN, bakedAt = NaN; const pivot = [0, 0];
     function shatter(s) { // pieces at second s of their own time; below 0 the statue is whole
       if (s === shownAt) return; shownAt = s; const A = broken.attributes.position, B = broken.attributes.nrm; A.needsUpdate = B.needsUpdate = true;
       if (s < 0) { A.array.set(P1); B.array.set(N1); return; }
@@ -447,8 +472,8 @@
     }
 
     function render(ctx, camera, target = null) {
-      const { t, shot } = ctx, own = Math.max(freeze, t), broke = t >= breakAt, sT = shardTime(t), rise = ramp(t, riseAt[0], riseAt[1]), real = ramp(t, realAt - 0.25, realAt + 0.6), flood = smooth(ramp(t, realAt - 0.05, realAt + 0.5)), rising = t >= riseAt[0] - 0.12;
-      if (own !== bakedAt) { bake(own, living.attributes.position.array, living.attributes.nrm.array); living.attributes.position.needsUpdate = living.attributes.nrm.needsUpdate = true; bakedAt = own; }
+      const { t, shot } = ctx, own = Math.max(freeze, t), broke = t >= breakAt, sT = shardTime(t), rise = ramp(t, riseAt[0], riseAt[1]), real = ramp(t, realAt - 0.25, realAt + 0.6), flood = smooth(ramp(t, realAt - 0.05, realAt + 0.5)), rising = t >= riseAt[0] - 0.12, turned = ramp(rise, 0.1, 1);
+      if (own !== bakedAt) { bake(own, living.attributes.position.array, living.attributes.nrm.array); living.attributes.position.needsUpdate = living.attributes.nrm.needsUpdate = true; bakedAt = own; pivot[0] = pivot[1] = 0; const A = living.attributes.position.array; for (let i = 0; i < nV; i++) { pivot[0] += A[i * 3] / nV; pivot[1] += A[i * 3 + 2] / nV; } }
       shatter(sT);
       // the lamp, and the lens that looks from it over the statue
       const [az, el] = lamp(t); L.set(Math.sin(az * DEG) * Math.cos(el * DEG), Math.sin(el * DEG), -Math.cos(az * DEG) * Math.cos(el * DEG)); dirv.copy(L).negate(); // parallel enough at 46 m
@@ -463,10 +488,10 @@
         for (let i = 1; i < 4; i++) { X.pass(down, maps[i], { tex: maps[i - 1].texture, px: [0.5 / maps[i - 1].width, 0.5 / maps[i - 1].height], knee: 0 }); X.blur(maps[i], maps[i], via[i], [0, 0.9, 1.1, 1.9][i]); }
         wipe(chips); if (broke && sT < 3) draw(statue, chipMat, chips);
         // ---- the floor as a mirror
-        const burn = broke ? Math.exp(-(t - breakAt) * 7) : 0, crackU = ramp(t, crackFrom, breakAt), g = { time: t, lit, crackY: crackU > 0 ? -0.3 + 6.6 * Math.pow(crackU, 1.15) : -9, shardK: +broke, hot: burn * 0.9 + 0.1 * Math.pow(crackU, 3), glow: (broke ? lerp(1, 0.4, ramp(t, riseAt[0] - 1, riseAt[0])) : 1) * lerp(1, 0.2, flood), leadW: 0.0165 };
+        const burn = broke ? Math.exp(-(t - breakAt) * 7) : 0, crackU = ramp(t, crackFrom, breakAt), g = { time: t, lit, crackY: crackU > 0 ? -0.3 + 6.6 * Math.pow(crackU, 1.15) : -9, shardK: +broke, hot: burn * 0.9 + 0.1 * Math.pow(crackU, 3), glow: (broke ? lerp(1, 0.4, ramp(t, riseAt[0] - 1, riseAt[0])) : 1) * lerp(1, 0.2, flood), leadW: 0.0165, thin: shot.thin || 0 };
         gU.spot.set(...(shot.litFrom || [0, 5.2, 0])); [glassBack, glassFront, glassAll].forEach((m) => { X.set(m, g); });
         const statueOn = !broke || sT < LONG, bodyOn = rising, show = ramp(t, riseAt[0] - 0.12, riseAt[0] + 0.05), stain = real > 0 ? 0.55 * Math.exp(-Math.max(0, t - realAt) * 1.5) + 0.03 : 0;
-        X.set(bodyMat, { time: t, rise: [rise, 0.42], real, show, stain, bounce: 0.15 + 0.85 * flood, keyK: 0.35 + 0.65 * flood });
+        X.set(bodyMat, { time: t, rise: [rise, 0.35, turned], pivot, flip: t < realAt ? -1 : 1, real, show, stain, bounce: 0.15 + 0.85 * flood, keyK: 0.35 + 0.65 * flood });
         const solids = (to, mirror) => { [glassBack, glassFront, glassAll, bodyMat].forEach((m) => X.set(m, { mirror })); if (bodyOn) draw(body, bodyMat, to); if (statueOn) { if (!broke) { const f = mirror < 0; glassBack.side = f ? THREE.FrontSide : THREE.BackSide; glassFront.side = f ? THREE.BackSide : THREE.FrontSide; draw(statue, glassBack, to); renderer.clearDepth(); if (bodyOn) draw(body, bodyMat, to); draw(statue, glassFront, to); } else draw(statue, glassAll, to); } };
         wipe(mirrorRT); solids(mirrorRT, -1);
         // ---- floor and air
