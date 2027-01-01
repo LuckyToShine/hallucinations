@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Last Light</title>
+    <link rel="icon" href="data:," />
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+      #stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    </style>
+  </head>
+  <body>
+    <!-- lib/ is this repository's src/, vendor/ is three.js r128 and GSAP. `npm run setup` copies both in. -->
+    <div id="root" data-composition-id="main" data-start="0" data-duration="15" data-width="1920" data-height="1080" data-fps="60">
+      <canvas id="stage" width="1920" height="1080"></canvas>
+    </div>
+    <script src="./vendor/three.min.js"></script>
+    <script src="./vendor/gsap.min.js"></script>
+    <script src="./lib/core/clock.js"></script>
+    <script src="./lib/core/camera-fx.js"></script>
+    <script src="./lib/effects/last-light.js"></script>
+    <script src="./dancer.js"></script>
+    <script src="./dance.js"></script>
+    <script src="./demo.js"></script>
+  </body>
+</html>

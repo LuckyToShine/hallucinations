@@ -24,7 +24,7 @@ const bad = [];
     if (st.size > 300 * 1024) bad.push(`${at}: ${Math.round(st.size / 1024)} KB`);
     const text = readFileSync(path, "utf8");
     if (text.includes("\u0000")) { bad.push(`${at}: binary file`); continue; }
-    const rules = /^(src|demo)\/.*\.(js|html)$/.test(at) ? [...CODE, ...ANY] : ANY;
+    const rules = /^(src|demo[\w-]*)\/.*\.(js|html)$/.test(at) ? [...CODE, ...ANY] : ANY;
     text.split("\n").forEach((line, i) => { for (const [re, what] of rules) if (re.test(line)) bad.push(`${at}:${i + 1}: ${what}`); });
   }
 })(root);
