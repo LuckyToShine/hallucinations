@@ -1,6 +1,6 @@
 # Hallucinations
 
-Visual effects in Three.js for videos made with HyperFrames, which renders HTML to video: poster cutouts, HUD cut-ins, a transformation staged as a system crash, animated album covers, blueprint echoes, god rays, halftone type and a flame dissolve. They are plain scripts without a build step. Every frame is computed from the time alone, so a preview and a render show the same picture. The figure in the demo, its covers and its lettering are drawn by code, and the repository contains no models, pictures, fonts or sound.
+Visual effects in Three.js for videos made with HyperFrames, which renders HTML to video: poster cutouts, HUD cut-ins, a transformation staged as a system crash, animated album covers, blueprint echoes, god rays, halftone type, a flame dissolve, and four short films built on one idea each: light that outlives its statue, a shadow that moves first, a figure printed as a receipt and ink that folds into creatures. They are plain scripts without a build step. Every frame is computed from the time alone, so a preview and a render show the same picture. The figures in the demos, the covers and the lettering are drawn by code, and the repository contains no models, pictures, fonts or sound files.
 
 ## Quick start
 
@@ -20,7 +20,7 @@ The demo is 540 x 540 at 60 frames per second and lasts 25.5 seconds. For a shar
 npm run render:demo -- --resolution square --output ../renders/demo-1080.mp4
 ```
 
-[`demo/demo.js`](demo/demo.js) uses every effect below in one score.
+[`demo/demo.js`](demo/demo.js) uses the first eleven effects below in one score. The last four each have a demo of their own, see [The four film demos](#the-four-film-demos).
 
 ## Effects
 
@@ -39,6 +39,38 @@ Each file in `src/effects/` starts with a comment that lists all options and sho
 | Inverted words | `halftone-type.js` | `createInvertedWords` | Giant words that turn the picture over inside their letters | `giant` on a word |
 | Watermark | `halftone-type.js` | `createWatermark` | A faint line of dots that picks black or white ink from the picture under it | none |
 | Flame dissolve | `flame-dissolve.js` | `createFlameDissolve` | Inky fire that eats a finished picture down to black | `burn` |
+| Last light | `last-light.js` | `createLastLight` | A stained-glass statue whose light dances on a black floor, goes on dancing when the glass shatters, then stands up as the real figure | `cam`, `lit`, `words`, `haze` |
+| Shadow first | `shadow-first.js` | `createShadowFirst` | A sulfur-yellow sundial where the shadow makes every move before the body does, until the two trade places | `lead`, `sun`, `part`, `peel`, `view`, `clock` |
+| Final receipt | `final-receipt.js` | `createFinalReceipt` | A figure burned line by line into a thermal receipt that lists the scene, becomes the road it runs on and is torn in half | `receipt`, `run`, `burn`, `print`, `tear`, `view` |
+| Rorschach | `rorschach.js` | `createRorschach` | Wet ink on a page that folds through its spine and opens as a new creature each time, and the last one opens its eyes | `open`, `shut`, `hinge`, `flaps`, `eyes`, `cam` |
+
+## The four film demos
+
+These are 16:9, at 60 frames per second.
+
+| Demo | Folder | Length | Size |
+| --- | --- | --- | --- |
+| Last Light | `demo-last-light/` | 15 s | 1920 x 1080 |
+| Shadow First | `demo-shadow-first/` | 11 s | 1280 x 720 |
+| Final Receipt | `demo-final-receipt/` | 12.5 s | 1920 x 1080 |
+| Rorschach | `demo-rorschach/` | 10.5 s | 1920 x 1080 |
+
+`npm install` fills each folder with the scripts it loads. After a change in `src/`, run `npm run setup` again. To preview or render one, work inside its folder:
+
+```sh
+cd demo-rorschach
+npx hyperframes@0.10.68 preview
+npx hyperframes@0.10.68 render --fps 60 --output ../renders/rorschach.mp4
+```
+
+The other three work the same way. Add `--resolution landscape` to render Shadow First at 1920 x 1080.
+
+The films are silent when rendered. Final Receipt has a soundtrack that a script calculates, and FFmpeg adds it to the finished video. From the repository root, after rendering `renders/final-receipt.mp4`:
+
+```sh
+node demo-final-receipt/sound.mjs renders/final-receipt.wav
+ffmpeg -i renders/final-receipt.mp4 -i renders/final-receipt.wav -c:v copy -c:a aac -b:a 192k renders/final-receipt-sound.mp4
+```
 
 ## Use one effect in your own composition
 
@@ -126,7 +158,7 @@ This `index.html` is a complete composition with one effect and a knot as its su
 
 `npx hyperframes@0.10.68 preview` in that folder plays it.
 
-An effect draws its finished picture into the target you pass, here `post.main`, and `post.finish()` puts it on the canvas. To combine effects, keep one of each and choose by shot. Some have their own lens or light. Call those between `rig.apply` and `render`:
+An effect draws its finished picture into the target you pass, here `post.main`, and `post.finish()` puts it on the canvas. The four film effects are the exception: they have their own targets and last pass and draw straight to the canvas, without `createPost`. To combine effects, keep one of each and choose by shot. Some have their own lens or light. Call those between `rig.apply` and `render`:
 
 ```js
 if (fx.applyCamera) fx.applyCamera(ctx, state, camera);
@@ -152,6 +184,8 @@ const state = {
 };
 ```
 
+Three of the film effects ask for more or for something else, and their header comments say what. `createLastLight` needs a skinned triangle mesh, which `H.glassSubject(object, pose)` can make from a group of meshes. `createRorschach` takes a flat silhouette of bones and a curve. `createFinalReceipt` has optional extras for wings and footsteps.
+
 - It faces +z, stands on y = 0 and is about 5.6 units tall. Put a model of another size in a scaled group.
 - `pose(t)` must give the same result for the same `t`, in any order. Echo effects call it several times per frame.
 - It may return the same state object every time.
@@ -171,7 +205,7 @@ const state = {
 ] }
 ```
 
-Places are `[left, right, top, bottom]` in a 1080 x 1080 frame with y pointing down, whatever size you render.
+Places are `[left, right, top, bottom]` in a 1080 x 1080 frame with y pointing down, whatever size you render. The film effects place their own words on the floor or the page instead, with the fields in their header comments.
 
 | Word field | Meaning |
 | --- | --- |
@@ -187,7 +221,7 @@ Places are `[left, right, top, bottom]` in a 1080 x 1080 frame with y pointing d
 | `giant` | Rectangle for `createInvertedWords` |
 | `rows` | Rectangles on the wall behind the subject, for `createSilhouetteRays` |
 
-Pass a `type` object to an effect and it prints the words of the moment in the right layer. Without one it draws no words, except for `createSilhouetteRays` and `createNovaPanic`, which build them into the scene.
+Pass a `type` object to an effect and it prints the words of the moment in the right layer. Without one it draws no words, except for `createSilhouetteRays`, `createNovaPanic` and the four film effects, which build them into the scene.
 
 ## Your own letters
 
@@ -216,7 +250,7 @@ HyperFrames may draw frames in any order and in several browsers at once.
 - Do not use `Math.random`, clocks, timers or `requestAnimationFrame`. `H.mulberry32(seed)` gives seeded random numbers for building.
 - Load files before the first frame, never while drawing.
 
-`npm run audit` searches the source for these and `npm run check` also runs the HyperFrames checks on the demo.
+`npm run audit` searches the source for these and `npm run check` also runs the HyperFrames checks on the main demo in `demo/`.
 
 ## Versions and licence
 
